@@ -619,7 +619,7 @@ int pepc_cleanup (PEP *pep_handle)
 	/* Cleanup pipe logging: flush one more time, close only the read end of
 	 * the pipe, as curl will do the write end */
 	pep_log_pipe(LOG_DEBUG);
-	pep_log_pipe(0);
+	pep_close_log_pipe(1);
 
 	lcmaps_log(LOG_DEBUG, "destroy PEP...\n");
 
