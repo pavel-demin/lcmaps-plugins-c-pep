@@ -1,0 +1,14 @@
+Potential problem:
+    libargus-pep (provided by Switch) might not be able to work with proxy
+    certifictes when curl is combined with NSS instead of OpenSSL. Please
+    contact the Argus team for support when this fails to work.
+
+
+
+If you've encoutered a problem, please provide us with feedback.
+Consider the following ways of contacting us:
+- Filing a GGUS ticket to gLite security
+- Filing a bugzilla.nikhef.nl ticket
+- An email to: grid-mw-security-support@nikhef.nl
+
+

@@ -1,0 +1,170 @@
+Author: Oscar Koeroo <okoeroo@nikhef.nl>
+Title: HOW TO: install 
+
+
+Install instructions: C-PEP in gLExec (client side):
+------------------------------------------
+
+Install glexec with or without (logging-only mode) the setuid execution bit on
+root:glexec on a WN.
+
+NOTE: For a CE, SE or other node type then a WN, please use a different
+lcmaps*.db file then published here below.
+The TLS/SSL handshake is done with the pilot job executors credentials from the
+$X509_USER_PROXY variable. The real user jobs credentials are transported
+through glexec and the LCMAPS framework. This is common to the WN. For a CE, SE
+or other node type other then a WN, there are no two proxies to be evaluated in
+one go. The host credentials of the node must be used for this interaction and
+must be explicitly set in the lcmaps.db.
+
+
+Install the following lcmaps.db at the location setup in the glexec.conf
+(usually %sysconfdir%/lcmaps/lcmaps-suexec.db)
+1. In the scenario where glexec is installed *with* setuid bit enabled, let the
+   lcmaps.db file be owned by root.root and the file permissions should be 0644
+   or 0640.
+2. In the scenario where glexec is installed *without* setuid bit enabled (= a
+   regular executable), let the lcmaps.db file be owned by root.root and the
+   file permissions should be 0644.
+
+
+
+1. Scenario Use the following example file in the with setuid mode of glexec on
+   the WN:
+BOF ###############################################
+### gLExec on the WN for the AuthZ WG PEP-C to PEP-D interaction only
+# LCMAPS policy file/plugin definition
+# Written by: Oscar Koeroo - okoeroo * at * nikhef * dot * nl
+
+# default path for the modules
+path = %MODULEDIR%
+
+# Plugin definitions:
+posix_enf = "lcmaps_posix_enf.mod"
+               "-maxuid 1"
+               "-maxpgid 1"
+               "-maxsgid 32"
+
+verifyproxy = "lcmaps_verify_proxy.mod"
+               "-certdir /etc/grid-security/certificates"
+
+pepc = "lcmaps_c_pep.mod"
+               "--pep-daemon-endpoint-url http://localhost:8080/PEPd/authz"
+               "-resourcetype wn"
+               "-actiontype execute-now"
+#              "--pep-c-debug"
+
+# Policies:
+# AuthZ WG PEP-C PEP-Daemon interaction
+glexec_get_account:
+verifyproxy -> pepc
+pepc -> posix_enf
+EOF ###############################################
+
+
+2. Please use the following file in the with logging only mode of glexec on the WN:
+BOF ###############################################
+### gLExec on the WN for the AuthZ WG PEP-C to PEP-D interaction only
+# LCMAPS policy file/plugin definition
+# Written by: Oscar Koeroo - okoeroo * at * nikhef * dot * nl
+
+# default path for the modules
+path = %MODULEDIR%
+
+# Plugin definitions:
+posix_enf = "lcmaps_posix_enf.mod"
+               "-maxuid 1"
+               "-maxpgid 1"
+               "-maxsgid 32"
+
+verifyproxy = "lcmaps_verify_proxy.mod"
+               "-certdir /etc/grid-security/certificates"
+
+pepc = "lcmaps_c_pep.mod"
+               "--pep-daemon-endpoint-url http://localhost:8080/PEPd/authz"
+               "-resourcetype wn"
+               "-actiontype execute-now"
+#              "--pep-c-debug"
+
+# Policies:
+# AuthZ WG PEP-C PEP-Daemon interaction
+glexec_get_account:
+verifyproxy -> pepc
+EOF ###############################################
+
+
+
+3. Scenario Use the following example file in the with setuid mode of glexec (or
+   LCG-CE gatekeeper) on the CE (which can be set to SE or RB):
+BOF ###############################################
+### gLExec on the CE for the AuthZ WG PEP-C to PEP-D interaction only
+# LCMAPS policy file/plugin definition
+# Written by: Oscar Koeroo - okoeroo * at * nikhef * dot * nl
+
+# default path for the modules
+path = %MODULEDIR%
+
+# Plugin definitions:
+posix_enf = "lcmaps_posix_enf.mod"
+               "-maxuid 1"
+               "-maxpgid 1"
+               "-maxsgid 32"
+
+pepc = "lcmaps_c_pep.mod"
+               "--pep-daemon-endpoint-url http://localhost:8080/PEPd/authz"
+               "-resourcetype ce"
+               "-actiontype queue"
+
+# Policies:
+# AuthZ WG PEP-C PEP-Daemon interaction
+glexec_get_account:
+verifyproxy -> pepc
+pepc -> posix_enf
+EOF ###############################################
+
+
+Adjust the -endpoint to the host and port number of your previously installed
+PEP Daemon service or use these default for testing purposes.
+
+Install the following lcas.db at the location setup in the glexec.conf (usually
+%sysconfdir%/lcas/lcas-suexec.db)
+In the scenario where glexec is installed *with* setuid bit enabled, let the
+lcas.db file be owned by root.root and the file permissions should be 0644 or
+0640.
+In the scenario where glexec is installed *without* setuid bit enabled (= a
+regular executable), let the lcas.db file be owned by root.root and the file
+permissions should be 0644.
+
+BOF ###############################################
+# LCAS policy file/plugin definition
+# Written by: Oscar Koeroo - okoeroo * at * nikhef * dot * nl
+pluginname=lcas_userban.mod,pluginargs=ban_users.db
+EOF ###############################################
+
+Create and empty file at %sysconfdir%/lcas/ban_users.db
+
+
+Install the VOMS host and/or certificate certificates or .lst files (when your
+VOMS-api version is greater then 1.7.0) /etc/grid-security/vomsdir/
+Without the VOMS certificates, the VOMS credentials can't be used.
+
+
+
+Test:
+-----
+
+Try running glexec with the following settings for a WN scenario test:
+
+# for pilot job executor
+export X509_USER_PROXY=/tmp/x509up_u`id -u`
+
+# identity for pilot job (real user job) credential
+export GLEXEC_CLIENT_CERT=/tmp/x509up_u`id -u`
+
+# optional: proxy for the real user job to be set in the real user environment (more details in the glexec install notes) 
+export GLEXEC_SOURCE_PROXY=/tmp/x509up_u`id -u`
+
+# run it
+%sbindir%/glexec /usr/bin/id -a
+
+

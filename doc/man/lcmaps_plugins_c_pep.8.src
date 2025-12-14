@@ -1,0 +1,531 @@
+.\"  Copyright (c) 2009, members of the EGEE collaboration
+.\"  Copyright (c) 2012, members of the EMI collaboration
+.\"
+.\"  Oscar Koeroo, David Groep, Mischa Sall\'e
+.\"
+
+.TH "LCMAPS PLUGINS C-PEP" "8" "December 2 2014" "%PACKAGE_NAME% %VERSION%"
+
+.SH NAME
+\fB%PACKAGE%\fR \- LCMAPS plug-in PEP-C Policy Enforcement Point Daemon client
+
+
+.SH SYNOPSIS
+.B lcmaps_c_pep.mod
+[\fI\-\-actionid <\fIuri\fR>\fR]
+[\fI\-\-actiontype \fIqueue|execute-now|access\fR\fR]
+[\fI\-\-cafile <\fIpath\fR>\fR]
+[\fI\-\-capath <\fIdir\fR>\fR]
+[\fI\-\-certificate <\fIpath\fR>\fR]
+[\fI\-\-[no\-]check-certificates\fR]
+[\fI\-\-endpoint-strategy \fIround-robin|round-robin-random-start|random\fR]
+[\fI\-\-key <\fIpath\fR>\fR]
+[\fI\-\-override-unhandled-obligations-check\fR]
+[\fI\-\-pass <\fIplaintextpassword\fR>\fR]
+[\fI\-\-passfile <\fIpath\fR>\fR]
+[\fI\-\-pep-c-loglevel \fIerror|warning|info|debug\fR]
+[\fI\-\-pep-certificate-mode \fIimplicit|explicit|none\fR\fR]
+[\fI\-\-profile <\fIprofile name|both\fR>\fR]
+[\fI\-\-resourceid <\fIuri\fR>\fR]
+[\fI\-\-resourcetype \fIrb|ce|se|wn\fR\fR]
+[\fI\-\-retry <\fI1\-9+\fR>]
+[\fI\-\-send-pilot-cert-chain\fR]
+[\fI\-\-ssl-cipher-list <\fIcipherlist\fR>\fR]
+[\fI\-\-treat-notapplicable-as-success\fR|\fI\-\-banning-only-mode\fR]
+[\fI\-\-use-pilot-proxy-as-cafile\fR]
+\fI\-\-pep-daemon-endpoint-url <\fIurl\fR>\fR
+
+
+.SH DESCRIPTION
+
+The LCMAPS plug-in \fBlcmaps_c_pep\fR utilises the PEP-C library to contact the
+PEP daemon. It will send the user credentials and, if applicable, the pilot job
+credentials and extra information to the PEP daemon. 
+
+The PEP daemon will process the request and query the PDP, PAP, EES chain for a
+policy decision. The PEP daemon will return a Permit statement with a Unix
+account. The Unix account must be composed of a Unix User ID and Unix Group ID.
+Optionally Unix Secondary GIDs may be returned. All of these IDs must be
+returned in numerical form. The results will then be published in the LCMAPS
+framework.
+
+The plug-in will use the credentials loaded in the LCMAPS framework for the
+primary authorisation decision. The returned Unix account will reflect this
+identity. Additionally to this identity, in a multi-user pilot job scenario, the
+X509_USER_PROXY environment variable is read to add information about the
+identity that executes the pilot job framework and triggered the execution of
+this plug-in. This probably with the use of gLExec.
+.RE
+
+.SH OPTIONS
+.TP
+\fB\-\-actionid <urn/url>\fR
+This option will set the actionID value in the request protocol message. See
+also \fB\-\-actiontype\fR and \fINAMESPACE\ USAGE\fR.
+.TP
+\fB\-\-actiontype queue|execute-now|access\fR
+The action type option will declare the type of action that is intended to be
+performed. The \fBqueue\fR option signifies an execution to a queue. That's
+mostly due to a submission of a computer job to a queue. The \fBexecute-now\fR
+option signifies the direct execution of a command or a job. Use cases for this
+action are the LCG-CE's fork-queue or gLExec where there is no (significant)
+delay for the operation's execution.. The \fBaccess\fR option signifies the
+access of a file at a storage facility of any kind. The true type of (file)
+access, like reading, writing, execution or listing, is not declared because
+this would be too detailed and poses practical limitation in the interaction
+with different  storage system. See also \fB\-\-actionid\fR and
+\fINAMESPACE\ USAGE\fR.
+.TP
+\fB\-\-cafile <file>\fR
+Path to a file containing the trust anchors. 
+.TP
+\fB\-\-capath <directory>\fR
+Path to a directory containing the trust anchors. Each trust anchor must be in
+PEM format, and should be named according to the OpenSSL c_hash convention. The
+default will be one of \fI$X509_CERT_DIR\fR, \fI$HOME/.globus/certificates\fR
+(in user-mode), or \fI/etc/grid-security/certificates\fR (in that order).
+.TP
+\fB\-\-certificate <file>\fR
+Specify the file that contains the client certificate used to connect to the
+PEPd. When this option is set, client authentication is implicitly enabled, and
+a corresponding key file (\fB\-\-key\fR option) must be provided.
+.TP
+\fB\-\-[no\-]check-certificates\fR
+This option will trigger the PEP-C library to disable or enable SSL validation
+on the connection to the PEPd server. By default, SSL validation is enabled.
+Using \fB\-\-no-check-certificates\fR will ignore any SSL validation errors on
+the PEPd interconnect, but does not influence any checks on the invoking user or
+the target proxy.
+.TP
+\fB\-\-endpoint-strategy round-robin|round-robin-random-start|random\fR
+The endpoint strategy tells the client in which order the configured endpoints
+should be tried to be contacted. With \fBround-robin\fR the list of endpoints
+will be tried from top to bottom as written in the lcmaps.db file. The option
+\fBround-robin-random-start\fR will follow the list of endpoints as written in
+the lcmaps.db file, but it will randomly start somewhere in the list of
+endpoints. The \fBrandom\fR option will randomly choose an endpoint to try. When
+unlucky the same endpoint could be tried twice. This is true pseudo-random. The
+\fBround-robin-random-start\fR is made default. This will automagically provide
+a load balancing effect by randomly selecting a configured endpoint.
+.TP
+\fB\-\-key <file>\fR
+Specify the file that contains the client private key used to connect to the
+PEPd. When this option is set, client authentication is implicitly enabled, and
+a corresponding certificate chain (\fB\-\-certificate\fR option) must be
+provided.
+.TP
+\fB\-\-override-unhandled-obligations-check\fR
+This option should \fBonly\fR be used if some service incorrectly sets
+obligations that do not need to be enforced by the lcmaps-plugins-c-pep.
+Normally, on a 'Permit' result, the lcmaps-plugins-c-pep will check whether all
+obligations have been fulfilled and will fail if that is not the case. 
+.TP
+\fB\-\-pass <password>\fR
+Specify the password in clear-text that will be used to decrypt the private key
+for the PEPd handshake. This option is mutually exclusive with the
+\fB\-\-passfile\fR option. Using a password file (with appropriate permissions)
+is preferred.
+.TP
+\fB\-\-passfile <file>\fR
+Specify the file that contains the password used to decrypt the private key for
+the PEPd handshake. This option is mutually exclusive with the \fB\-\-pass\fR
+option.
+.TP
+\fB\-\-pep-c-debug\fR
+Deprecated, use the \fB\-\-pep-c-loglevel\fR option instead. Setting this option
+will trigger a warning and also result in setting the \fB\-\-pep-c-loglevel\fR
+option to \fIdebug\fR.
+.TP
+\fB\-\-pep-c-loglevel error|warning|info|debug
+This option determines the loglevel for messages from the argus-pep-api-c
+library including the cURL HTTP protocol. The messages are subsequently logged
+to the LCMAPS framework log, and are as such still influenced by the
+LCMAPS_DEBUG_LEVEL value. To obtain the cURL HTTP protocol messages, a level of
+\fIdebug\fR is necessary. Note that at that level it could contain sensitive
+information such as passwords. Default loglevel: \fIwarning\fR.
+.br
+For versions of the lcmaps-plugin-c-pep <= 1.2.6, part of this logging,
+including the HTTP logs, were sent to \fIstderr\fR in case the now deprecated
+\fB\-\-pep-c-debug\fR option was used.
+.TP
+\fB\-\-pep-certificate-mode implicit|explicit|none
+This option will control how and which client certificate is used during the SSL
+handshake. With the option \fBexplicit\fR the plug-in expects that the options
+\fB\-\-certificate <file>\fR and \fB\-\-key <file>\fR are used to point to
+(host)certificate and private key files. The option \fBimplicit\fR means that
+the environment variable \fB$X509_USER_PROXY\fR is expected to be set and used,
+regardless of other settings. When \fBnone\fR is set this means that no client
+certificate is sent to the service as client authentication.
+.TP
+\fB\-\-pep-daemon-endpoint-url <url>\fR
+This will configure the plugin to contact the PEP daemon at <url>. Multiple
+endpoints can be set, see further the \fB\-\-endpoint-strategy\fR option.
+.TP
+\fB\-\-profile <profile name|both>\fR
+The name of the profile that the plug-in must use. Currently supported Profiles
+names are
+.br
+"http://glite.org/xacml/profile/grid\-wn/1.0" (default) and
+.br
+"http://authz\-interop.org/profile/1.1". The special value "both" sets the
+attributes for both profiles. For more information, see the \fISUPPORTED
+PROFILES\fR section. The profile setting of
+.br
+"http://glite.org/xacml/profile/grid\-wn/1.0" (default) requires the
+installation and availability of the libpepc%SHREXT% library version 1.3.0\-1 or
+newer.
+.TP
+\fB\-\-resourceid <urn/url>\fR
+This option will set the resourceID in the request protocol message. See
+also \fB\-\-resourcetype\fR and \fINAMESPACE\ USAGE\fR.
+.TP
+\fB\-\-resourcetype rb|ce|se|wn\fR
+The resource type option will identify this PEP by its type of resource. The
+possible types that can be signified are rb, ce, se and wn. The \fBrb\fR option
+is to signify a Resource Broker or Workload Management System or an differently
+named high level scheduler. The \fBce\fR is to signify a Computing Element as a
+front-end node to a compute cluster like a LCG-CE or CREAM-CE. The \fBse\fR
+option is to signify a Storage Element, like DPM, dCache, Castor, StoRM or
+something else. The \fBwn\fR is to signify a Worker Node, like an LCG-WN, a
+compute node with gLExec on it for example.  See also \fB\-\-resourceid\fR and
+\fINAMESPACE\ USAGE\fR.
+.TP
+\fB\-\-retry <1\-9+>\fR
+This will alter the retry count per server when interacting with the PEP daemon
+endpoints. The inner loop goes over the endpoints, using the
+\fBendpoint-strategy\fR, the outer loop goes over the number of retries.
+After a failed attempt at the first endpoint (including various TCP/IP layer
+retries that are always performed at a lower level), the next endpoint is tried
+(depending on the endpoint-strategy). When the last server has failed, the first
+one is tried again. This option sets the default overall number of retries for
+each server. It can be set to any number as long as its greater or equal '1'.
+Between two tries there is a small amount of time of delay built-in. Default 2.
+See also \fB\-\-pep-daemon-endpoint-url <url>\fR.
+.TP
+\fB\-\-send-pilot-cert-chain\fR
+Only relevant when using the AuthZ interoperability profile, in combination with
+`implicit' (see \fB\-\-pep-certificate-mode\fR). In that case, when specified,
+the pilot proxy chain is sent in the XACML request environment via the
+environment attribute
+.br
+http://authz\-interop.org/xacml/environment/pilot\-job/cert\-chain
+.TP
+\fB\-\-ssl-cipher-list <cipherlist>\fR
+Specify the cipher list to be used for the SSL session. This feature is required
+to be used on systems that are forced to use a libcurl build against libnss,
+i.e. Red Hat Enterprise Linux 6 (and derivatives) and Fedora 12 and up. The same
+holds for installations where libcurl is dynamically linked with libnss. A
+built-in default is used when this option it not set. The default setting is
+known to be compatible with OpenSSL 0.9.7 through 1.0.x. and GnuTLS.
+.TP
+\fB\-\-treat-notapplicable-as-success\fR
+.TQ
+\fB\-\-banning-only-mode\fR
+When this option is set, a 'Not Applicable' result from the PEP daemon will not
+be interpreted as failure but success. This is necessary when Argus is used only
+for banning, since in that case there will be no matching 'permit' lines in the
+Argus policy.
+.TP
+\fB\-\-use-pilot-proxy-as-cafile\fR
+This option will trigger using the pilot proxy (pointed to by the
+\fI$X509_USER_PROXY\fR variable) for the \fB\-\-cafile\fR option. This is
+necessary when the SSL implementation is based on NSS. This option and the
+previous one are mutually exclusive.
+.RE
+
+.SH ENVIRONMENT
+.TP
+\fBX509_USER_PROXY\fR
+The value of the X509_USER_PROXY environment variable holds the path to the
+proxy certificate. This is not the primary identity on which the authorisation
+decision is based on. This proxy certificate identifies the Pilot Job executor.
+This identity is responsible for pulling a pilot job payload associated with a
+proxy onto a Worker Node during a job execution and is typically used for the
+SSL handshake to the Argus service.
+
+.SH NOTES
+When an https end point is used for the PEP daemon, client-side authentication
+can be enabled by specifying a file with a certificate chain and a file with the
+associated private key. If an https end point is specified but  no certificate
+or key is provided, an anonymous secure connection is established. The server
+identity is always verified using the trust anchor repository specified by the
+\-\-capath or \-\-cafile options. If neither of these is specified, the plugin
+will use the directory referred to by the X509_CERT_DIR environment variable, or
+fall back to /etc/grid-security/certificates. If neither directory can be found,
+the system default trust anchor store is used.
+
+
+.SH SUPPORTED PROFILES
+There are different profiles to which the plug-in can adhere. Each profile
+describes the way in which the XACML attributes and obligations are to be used
+and what each of their intentions are. In the previous versions (all versions
+before 1.0.1\-1) of this plug-in only the attributes and obligations mentioned
+in the "An XACML Attribute and Obligation Profile for Authorization
+Interoperability in Grids" document, version 1.1 (October 09, 2008) were used.
+Since January 13th the first draft of the "XACML Grid Worker Node Authorization
+Profile, Version 1.0" has been submitted for review. As there is a strong push
+to support the attributes and obligations stated in the Grid WN profile this
+profile is the new default.
+
+
+
+.SH NAMESPACE USAGE
+The namespace usage complies with "An XACML Attribute and Obligation Profile for
+Authorization Interoperability in Grids" document, version 1.2 (Januari 21,
+2013).
+.br
+OGF     : GWD-CP.205
+.br
+EDMS    : https://edms.cern.ch/document/929867 
+.br
+FNAL CD : http://cd\-docdb.fnal.gov/cgi\-bin/ShowDocument?docid=2952
+
+The Subject section of the request message will use the namespace
+.br
+http://authz\-interop.org/xacml/subject/cert\-chain to set the proxy
+certificate of the (real) user (job) credentials. The value is a base64 encoded
+string of the proxy certificate.
+
+The action-id namespace is by default:
+.br
+"urn:oasis:names:tc:xacml:1.0:action:action\-id".
+Its value is set by the parameter value provided through the \fB\-\-actionid\fR
+option, which can be anything as we do not check if the provided string value is
+a proper URL/URN. The option \fB-\-actiontype\fR also sets the action-id
+namespace, but the provided values \fBaccess-file\fR, \fBqueue\fR and
+\fBexecute-now\fR are expanded internally to the following namespace values: 
+.br
+http://authz\-interop.org/xacml/action/action\-type/access\-file
+.br
+http://authz\-interop.org/xacml/action/action\-type/queue
+.br
+http://authz\-interop.org/xacml/action/action\-type/execute\-now
+.br
+When both the \fB\-\-actionid\fR and \fB\-\-actiontype\fR options are set, the
+value of the \fB\-\-actionid\fR will take precedence.
+
+The resource-id namespace is by default:
+.br
+"urn:oasis:names:tc:xacml:1.0:resource:resource\-id".
+It's value is set by the parameter value provided through the
+\fB\-\-resourceid\fR option, which can be anything as we do not check if the
+provided string value is a proper URL/URN. The option \fB\-\-resourcetype\fR
+also sets the resource-id namespace, but the provided values \fBce\fR, \fBse\fR,
+\fBwn\fR and \fBrb\fR are expanded internally to the following namespace values: 
+.br
+http://authz\-interop.org/xacml/resource/resource\-type/se
+.br
+http://authz\-interop.org/xacml/resource/resource\-type/ce
+.br
+http://authz\-interop.org/xacml/resource/resource\-type/wn
+.br
+http://authz\-interop.org/xacml/resource/resource\-type/rb
+.br
+When both the \fB\-\-resourceid\fR and \fB\-\-resourcetype\fR options are set,
+the value of the \fB\-\-resourceid\fR will take precedence.
+
+For the AuthZ interoperability profile, the dns-name of the host is set in the
+Resource section of a request and set in the namespace
+.br
+http://authz\-interop.org/xacml/resource/dns\-host\-name. The value is the
+FQDN of the resource which sends out the request.
+
+For the AuthZ interoperability profile, the Environment section of the request
+message will use the namespace
+.br
+http://authz\-interop.org/xacml/environment/pep\-oblig\-supported to set the
+list of supported obligations.
+
+Optionally (when \fB\-\-send-pilot-cert-chain\fR is specified) it will use the
+namespace
+.br
+http://authz\-interop.org/xacml/environment/pilot\-job/cert\-chain
+to set the proxy certificate of the pilot job executor's credentials. The value
+is a base64 encoded string of the proxy certificate.
+
+For the Argus WN profile, the Environment will use the namespace
+.br
+http://glite.org/xacml/attribute/profile\-id
+to set the Argus XACML workernode profile version.
+
+The registered Obligation handlers are trigger by the namespaced IDs:
+.br
+http://authz\-interop.org/xacml/obligation/uidgid
+.br
+http://authz\-interop.org/xacml/obligation/secondary\-gids
+.br
+http://authz\-interop.org/xacml/obligation/username
+.br
+http://glite.org/xacml/obligation/local\-environment\-map/posix
+.br
+http://authz\-interop.org/xacml/obligation/account
+
+The obligation identified by
+.br
+http://authz\-interop.org/xacml/obligation/uidgid
+can only be set once in a Response message. The obligation handler will trigger
+an error state when this obligation is stated multiple times in a response
+message. The obligation supports two attributes. These attributes provide the
+Unix UserID and Unix Primary Group ID in numerical form. The attribute with the
+namespace
+.br
+http://authz\-interop.org/xacml/attribute/posix\-uid
+is expected to be filled with an integer value of the Unix User ID which must
+exist on the system on which the Response message is going to be processed. The
+attribute with the namespace
+.br
+http://authz\-interop.org/xacml/attribute/posix\-gid
+is expected to be filled with an integer value of the Unix Group ID which must
+exist on the system on which the Response message is going to be processed.
+
+The obligation identified by
+.br
+http://authz\-interop.org/xacml/obligation/secondary\-gids
+can be set zero or multiple times in a Response message. The obligation supports
+zero or more instances of a single type of attribute, providing a Unix Group ID
+in numerical form. This may be the primary Unix Group ID, but it is intended to
+only be filled with the secondary Unix Group IDs. The attribute with the
+namespace
+.br
+http://authz\-interop.org/xacml/attribute/posix\-gid
+is expected to be filled with an integer value of the Unix Group ID which must
+exist on the system on which the Response message is going to be processed.
+
+The obligation identified by
+.br
+http://authz\-interop.org/xacml/obligation/username
+can only be set once in a Response message. The obligation handler will trigger
+an error state when this obligation is stated multiple times in a response
+message. The obligation supports a single type of attribute, providing the Unix
+username in string form. The attribute with the namespace
+.br
+http://authz\-interop.org/xacml/attribute/username
+is expected to be filled with an string value of the Unix Username which must
+exist on the system on which the Response message is going to be processed. The
+attribute declaring the username will result in system lookup to acquire the
+Unix User-ID, Unix primary Group-ID and the list of secondary Group-IDs of which
+the username is a member.
+
+The obligation identified by
+.br
+http://glite.org/xacml/obligation/local\-environment\-map/posix
+can be set once in a Response message. The obligation handler will trigger an
+error state when this obligation is stated multiple times in a response message.
+The obligation supports three attributes,
+.br
+http://glite.org/xacml/attribute/user\-id and
+.br
+http://glite.org/xacml/attribute/group\-id/primary
+providing the name of the User account and the name of the primary Group on the
+system and a list of
+.br
+http://glite.org/xacml/attribute/group\-id
+attributes stating the secondary Group affiliation on the system. These names
+are resolved in the obligation handlers to the actual Unix User ID and Unix
+Group IDs and registered in the LCMAPS system for enforcement.
+
+The obligation identified by
+.br
+http://authz-interop.org/xacml/obligation/account
+can be set once in a Response message. The obligation handler will trigger an
+error state when this obligation is stated multiple times in a response message.
+The obligation supports three attributes,
+.br
+http://authz\-interop.org/xacml/obligation/username
+and
+.br
+http://authz-interop.org/xacml/obligation/primary-groupname
+.br
+providing the name of the User account and the name of the primary Group on the
+system and a list of and
+.br
+http://authz-interop.org/xacml/obligation/secondary-groupname
+.br
+attributes stating the secondary Group affiliation on the system. These names
+are resolved in the obligation handlers to the actual Unix User ID and Unix
+Group IDs and registered in the LCMAPS system for enforcement.
+
+A source code rebuild with the define 'USE_STANDARDIZED_NAMESPACE' (currently
+default) will force the default namespace usage for the resource-id to
+.br
+urn:oasis:names:tc:xacml:1.0:resource:resource\-id and for the action-id to
+.br
+urn:oasis:names:tc:xacml:1.0:action:action\-id.
+
+
+.SH EXAMPLE
+The following example config file can be used for LCMAPS:
+.PP  
+.br
+### gLExec on the WN for the AuthZ WG PEP-C to PEP-D interaction only
+.br
+# default path for the modules
+.br
+path = %MODULEDIR%
+.br
+
+.br
+# Plugin definitions:
+.br
+posix_enf = "lcmaps_posix_enf.mod"
+.br
+            "\-maxuid 1"
+.br
+            "\-maxpgid 1"
+.br
+            "\-maxsgid 32"
+.br
+
+.br
+verifyproxy = "lcmaps_verify_proxy.mod"
+.br
+              "\-certdir /etc/grid\-security/certificates"
+.br
+
+.br
+pepc = "lcmaps_c_pep.mod"
+.br
+       "\-\-pep\-daemon\-endpoint\-url http://localhost:8080/PEPd/authz"
+.br
+       "\-\-resourceid http://cnaf.infn.it/wn"
+.br
+       "\-\-actionid http://glite.org/xacml/action/execute"
+.br
+       "\-\-capath /etc/grid\-security/certificates"
+.br
+       "\-\-pep\-certificate\-mode implicit"
+.br
+
+.br
+
+# Policies:
+.br
+# AuthZ WG PEP-C PEP-Daemon interaction
+.br
+.br
+glexec_get_account:
+.br
+verifyproxy \-> pepc
+.br
+pepc \-> posix_enf
+.br
+
+
+.RE
+
+.SH BUGS
+Please report any errors to the Nikhef Grid Middleware Security Team
+<grid-mw-security-support@nikhef.nl>.
+
+.SH FILES
+%sysconfdir%/lcmaps/lcmaps.db
+
+.SH SEE ALSO
+.BR lcmaps (3), \ glexec (1)
+
+.SH AUTHOR
+LCMAPS and the LCMAPS plug-ins were written by the Grid Middleware Security Team
+<grid-mw-security@nikhef.nl>.
+
+.SH COPYRIGHT
+Copyright \(co 2012, members of the EMI collaboration
